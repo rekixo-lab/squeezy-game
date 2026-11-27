@@ -38,15 +38,25 @@ static func generate(level: int) -> Array:
 	var count := 6 + mini(int(level / 7.0), 18)                  # 6 ... 24 cheezein
 	var prev := ""
 	for i in count:
+		# Unchai upar-neeche (Rahul: sab barabar ho to maza nahi). Har pillar:
+		#  - badi chadhai (extra tap chahiye), chance level ke saath badhta hai
+		#  - chhoti chadhai (+0.25..0.5, ek hi tap mein ho jaati hai)
+		#  - utaar (-0.35..1.0)
+		#  - kabhi-kabhi barabar
 		var r := rng.randf()
 		var dy := 0.0
-		var p_high := 0.06 + 0.4 * d
+		var p_high := 0.08 + 0.38 * d
 		if level <= 2:
 			p_high = 0.0
 		if i > 0 and r < p_high:
 			dy = rng.randf_range(0.7, 1.2) + 1.3 * d * rng.randf()   # ooncha: 1-3 extra tap
-		elif r > 0.78:
-			dy = -rng.randf_range(0.3, 0.9)
+		elif r < p_high + 0.34:
+			dy = rng.randf_range(0.25, 0.5)
+		elif r < p_high + 0.34 + 0.4:
+			dy = -rng.randf_range(0.35, 1.0)
+		# bahut neeche aa gaye to upar, bahut upar ho to neeche
+		if top + dy < 0.6:
+			dy = absf(dy)
 		var new_top := clampf(top + dy, 0.5, 6.5)
 		var high := new_top - top > 0.6
 		top = new_top

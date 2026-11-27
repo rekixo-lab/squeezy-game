@@ -1,12 +1,15 @@
 extends Node
 
-# Screens ko sambhalta hai: Home -> Level map / Settings -> Game
+# Screens ko sambhalta hai: Home -> Level map / Settings / Store / Characters -> Game
 
 var game: Game
 var root: Control
 var home: HomeScreen
 var map: LevelMap
 var settings: SettingsScreen
+var store: StoreScreen
+var chars: CharacterScreen
+var store_back: Control = null     # Shop band hone par kahan lautna hai
 
 
 func _ready() -> void:
@@ -32,8 +35,8 @@ func _ready() -> void:
 	home.play.connect(func(): start_level(GameData.unlocked))
 	home.open_levels.connect(show_map)
 	home.open_settings.connect(show_settings)
-	home.open_mail.connect(_mail)
-	home.open_shop.connect(_shop)
+	home.open_shop.connect(show_characters)
+	home.open_store.connect(show_store)
 
 	map = LevelMap.new()
 	root.add_child(map)
@@ -44,22 +47,28 @@ func _ready() -> void:
 	root.add_child(settings)
 	settings.closed.connect(show_home)
 
+	store = StoreScreen.new()
+	root.add_child(store)
+	store.closed.connect(func():
+		if store_back == chars:
+			show_characters()
+		else:
+			show_home())
+
+	chars = CharacterScreen.new()
+	root.add_child(chars)
+	chars.closed.connect(show_home)
+	chars.open_store.connect(func():
+		store_back = chars
+		_only(store)
+		store.refresh())
+	chars.changed.connect(func(id: String): game.player.set_character(id))
+
 	show_home()
 
 
-func _mail() -> void:
-	var m := ModalBox.open(root, "MAIL", "No new messages.")
-	m.add_button("green", "OK", m.close)
-
-
-func _shop() -> void:
-	# Character shop: abhi khaali (baad mein characters yahan aayenge)
-	var m := ModalBox.open(root, "SHOP", "New characters coming soon!")
-	m.add_button("green", "OK", m.close)
-
-
 func _only(screen: Control) -> void:
-	for s in [home, map, settings]:
+	for s in [home, map, settings, store, chars]:
 		s.visible = s == screen
 
 
@@ -76,6 +85,18 @@ func show_map() -> void:
 
 func show_settings() -> void:
 	_only(settings)
+
+
+func show_store() -> void:
+	store_back = null
+	_only(store)
+	store.refresh()
+
+
+func show_characters() -> void:
+	_only(chars)
+	chars.tab = ""          # khulte hi abhi wale character ka tab
+	chars.refresh()
 
 
 func start_level(n: int) -> void:

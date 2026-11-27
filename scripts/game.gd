@@ -10,6 +10,7 @@ const GRAVITY := 22.0
 const JUMP_V := 8.5          # pehla tap: jump ki taakat
 const TAP_V := 6.5           # hawa mein har tap: aur upar
 const MAX_V := 15.0
+const MAX_ABOVE := 5.5       # hawa mein sabse zyada itna upar (agle platform/cheez ke upar se). Zyada tap = flip, unchai nahi
 const H_SPEED := 4.6         # aage badhne ki speed
 const STEP := 3.4            # platforms ke beech doori
 const PLAT_HALF := 0.95      # platform ki aadhi chaudai
@@ -63,6 +64,16 @@ func set_active(a: bool) -> void:
 	hud.visible = a
 	camera.current = a
 	process_mode = Node.PROCESS_MODE_INHERIT if a else Node.PROCESS_MODE_DISABLED
+	if not a:
+		_clear_confetti()
+
+
+# Jeet wala screen confetti agle level / home par na rahe
+func _clear_confetti() -> void:
+	if popups:
+		for c in popups.get_parent().get_children():
+			if c is ConfettiRain:
+				c.queue_free()
 
 
 func start_level(n: int) -> void:
@@ -138,8 +149,11 @@ func _build_level() -> void:
 			col = "high"
 		if d["type"] == "start":
 			_add_platform(pos + Vector3(0, 0, 1.5), Vector3(half, 0, half + 1.5), col)
+		elif d["type"] == "finish":
+			_add_platform(pos, Vector3(half, 0, half), col, true)
 		else:
-			_add_platform(pos, Vector3(half, 0, half), col, d["type"] == "finish")
+			# gol rangeen pillar; boss sunehra, baaki pastel rang baari-baari
+			_add_round_platform(pos, half, "boss" if boss else "pastel", i)
 		var obj: SmashObject = null
 		if d["type"] == "obj":
 			obj = SmashObject.new()
@@ -157,8 +171,9 @@ func _build_level() -> void:
 	cam_zoom = 1.0
 	state = S.READY
 	player.visible = true
-	player.reset(stop_pos[0] + Vector3(0, Player.STAND_H, 0))
+	player.reset(stop_pos[0] + Vector3(0, player.stand_h, 0))
 	camera.position = player.position + CAM_OFFSET
+	_clear_confetti()
 	for c in popups.get_children():
 		c.queue_free()
 	_update_ui()
@@ -191,6 +206,53 @@ func _add_platform(top_center: Vector3, half: Vector3, col: String, checker: boo
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fb.material = fm
 	foam.mesh = fb
+	foam.position = Vector3(top_center.x, WATER_Y + 0.02, top_center.z)
+	world_root.add_child(foam)
+
+
+# Gol pillar: khamba + upar thoda chauda dhakkan (cap), side par naaliyan (Look shader)
+func _add_round_platform(top_center: Vector3, half: float, kind: String, variant: int) -> void:
+	var bottom := -2.0
+	var h := top_center.y - bottom
+	var mat := Look.pillar_material(top_center, Vector3(half + 0.06, 0, half + 0.06), bottom, kind, variant, true)
+
+	var col := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = half * 0.93
+	cyl.bottom_radius = half * 0.98
+	cyl.height = h
+	cyl.radial_segments = 28
+	cyl.rings = 1
+	cyl.material = mat
+	col.mesh = cyl
+	col.position = Vector3(top_center.x, bottom + h / 2.0, top_center.z)
+	world_root.add_child(col)
+
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = half + 0.06
+	cm.bottom_radius = half + 0.02
+	cm.height = 0.26
+	cm.radial_segments = 28
+	cm.rings = 1
+	cm.material = mat
+	cap.mesh = cm
+	cap.position = Vector3(top_center.x, top_center.y - 0.13, top_center.z)
+	world_root.add_child(cap)
+
+	# Paani pe safed jhaag (foam) ka gol ghera
+	var foam := MeshInstance3D.new()
+	var fc := CylinderMesh.new()
+	fc.top_radius = half + 0.22
+	fc.bottom_radius = half + 0.22
+	fc.height = 0.03
+	fc.radial_segments = 28
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.82, 0.93, 0.98, 0.75)
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fc.material = fm
+	foam.mesh = fc
 	foam.position = Vector3(top_center.x, WATER_Y + 0.02, top_center.z)
 	world_root.add_child(foam)
 
@@ -242,12 +304,24 @@ func _on_tap() -> void:
 			# Jitne tap, utna upar!
 			if now - last_tap > 0.08:
 				vel_y = minf(maxf(vel_y + TAP_V * 0.7, TAP_V), MAX_V)
+				# Chhat: itni hi speed jisse MAX_ABOVE se upar na jaaye (bar bar tap par aasmaan mein na ude)
+				var room := maxf(0.0, _ceiling() - player.position.y)
+				vel_y = minf(vel_y, sqrt(2.0 * GRAVITY * room))
 				player.add_flip()
 				player.set_pose("tuck", 0.1)
 				Audio.play("up", randf_range(0.95, 1.1))
 		S.LANDING:
 			tap_buffer = true
 	last_tap = now
+
+
+# Hawa mein sabse unchi jagah (player.position.y): agle platform ki cheez ke upar MAX_ABOVE
+func _ceiling() -> float:
+	var surface: float = stop_pos[target].y
+	var obj: SmashObject = stop_obj[target]
+	if obj and not obj.smashed:
+		surface += obj.height()
+	return maxf(surface, stop_pos[current].y) + player.sit_h() + MAX_ABOVE
 
 
 func _launch() -> void:
@@ -380,7 +454,7 @@ func _landing(delta: float) -> void:
 		state = S.SITTING
 		player.set_pose("stand", 0.15)
 		var tw := player.create_tween()
-		tw.tween_property(player, "position:y", base.y + top + Player.STAND_H, 0.15)
+		tw.tween_property(player, "position:y", base.y + top + player.stand_h, 0.15)
 		if tap_buffer:
 			tap_buffer = false
 			await tw.finished
@@ -428,21 +502,32 @@ func _win() -> void:
 	var base: Vector3 = stop_pos[current]
 	player.set_pose("win", 0.25)
 	var tw := player.create_tween()
-	tw.tween_property(player, "position:y", base.y + Player.STAND_H, 0.2)
+	tw.tween_property(player, "position:y", base.y + player.stand_h, 0.2)
 	tw.tween_callback(player.cheer)
-	FX.confetti(world_root, base + Vector3(0, 1.5, 0), 90)
 	GameData.coins += 10
 	level_coins += 10
 	GameData.complete_level(level)
 	coin_bar.refresh()
 	Audio.play("win")
 	_update_ui()
-	await get_tree().create_timer(0.9).timeout
+	_float_text("YOU WIN!", base + Vector3(0, 3.2, 0), Color(1.0, 0.85, 0.2), 130)
+	# Poori screen par girta kaagaz ka confetti (popup ke upar bhi). Ye jeet ka asli jashn hai,
+	# isliye Settings ke "Effect" OFF hone par bhi dikhta hai (3D confetti Effect ke saath band hota hai).
+	ConfettiRain.play(popups.get_parent())
+	# Jashn: camera hero ke saamne ghoomta hai (_process), confetti 3 baar phootta hai,
+	# popup thoda der se, taaki victory dance poora dikhe
+	for k in 3:
+		FX.confetti(world_root, base + Vector3([0.0, -1.2, 1.2][k], 1.5, -0.6), 110)
+		await get_tree().create_timer(0.45).timeout
+		if state != S.WON:
+			return
+	await get_tree().create_timer(0.45).timeout
 	if state != S.WON:
 		return
 	var last := level >= GameData.MAX_LEVEL
 	var m := ModalBox.open(popups, "LEVEL %d\nCOMPLETE!" % level,
-		("You finished all levels!" if last else "") + "\nCoins +%d" % level_coins)
+		"You finished all levels!" if last else "")
+	m.add_reward("v2/coin.png", "+%d" % level_coins)       # sikka + kitne coins mile
 	if not last:
 		# NEXT: pehle (niyam ke hisaab se) interstitial ad, phir agla level. Ad na ho to turant.
 		var won := level
@@ -463,11 +548,16 @@ func _process(delta: float) -> void:
 	elif state == S.FALLING or state == S.LOST:
 		focus.y = maxf(focus.y, WATER_Y + 0.5)
 	var want := focus + CAM_OFFSET * cam_zoom
-	camera.position = camera.position.lerp(want, 1.0 - exp(-4.5 * delta))
+	var look := focus + Vector3(0.4, 0.2, -3.2)
+	if state == S.WON:
+		# Jeet: camera ghoom kar hero ke saamne (aage -Z taraf), chehra aur naach dikhe
+		want = focus + Vector3(1.9, 2.0, -5.4)
+		look = focus + Vector3(0, 0.9, 0)
+	camera.position = camera.position.lerp(want, 1.0 - exp(-(2.5 if state == S.WON else 4.5) * delta))
 	if shake > 0.0:
 		shake -= delta
 		camera.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.09
-	camera.look_at(focus + Vector3(0.4, 0.2, -3.2))
+	camera.look_at(look)
 
 	_update_shadow()
 	_update_hint()
@@ -535,14 +625,11 @@ func _setup_ui() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 
-	var home := UIKit.tex_button("map_back.png", "map_back_p.png", Vector2(14, 22), Vector2(92, 90))
+	var home := UIKit.tex_button("v2/btn_back.png", "", Vector2(14, 20), Vector2(92, 92))
 	home.pressed.connect(func(): home_requested.emit())
 	top.add_child(home)
-	var rs := UIKit.tex_button("lvl_btn.png", "lvl_btn_p.png", Vector2(116, 22), Vector2(94, 90))
+	var rs := UIKit.tex_button("v2/btn_restart.png", "", Vector2(114, 20), Vector2(92, 92))
 	rs.pressed.connect(_on_restart)
-	var icon := RestartIcon.new()
-	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rs.add_child(icon)
 	top.add_child(rs)
 
 	coin_bar = CoinBar.new(false)
@@ -618,7 +705,7 @@ var hint: Label
 
 func _badge(parent: Control) -> Label:
 	var t := TextureRect.new()
-	t.texture = UIKit.tex("lvl_btn.png")
+	t.texture = UIKit.tex("v2/lvl_btn.png")
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.custom_minimum_size = Vector2(66, 64)
@@ -647,34 +734,3 @@ func _update_hint() -> void:
 			if level <= 3 and current + 1 < stops.size():
 				t = "Tap again = higher!"
 	hint.text = t
-
-
-# Restart button ka gol teer: ~300 degree ka arc, aur arc ke chhor par usi disha (tangent) mein teer
-class RestartIcon extends Control:
-	const A0 := -PI * 0.28            # arc shuru (upar-daayein)
-	const A1 := PI * 1.38             # arc khatam (upar-baayein); teer yahan, clockwise disha mein
-	const W_OUT := 14.0
-	const W_IN := 8.0
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := size / 2.0 + Vector2(0, -4)
-		var r := minf(size.x, size.y) * 0.23
-		_icon(c, r, UIKit.PURPLE_DARK, W_OUT, 1.3)
-		_icon(c, r, Color.WHITE, W_IN, 1.0)
-
-	func _icon(c: Vector2, r: float, col: Color, w: float, grow: float) -> void:
-		var head_len := r * 0.62 + (grow - 1.0) * w * 1.6
-		var head_w := r * 0.48 + (grow - 1.0) * w * 1.2
-		# arc teer ke base tak hi (warna sira mota dikhta hai)
-		var a_base := A1 - (head_len * 0.15) / r
-		draw_arc(c, r, A0, a_base, 32, col, w, true)
-		draw_circle(c + Vector2(cos(A0), sin(A0)) * r, w / 2.0, col)   # gol shuruaat
-		var p := c + Vector2(cos(a_base), sin(a_base)) * r
-		var t := Vector2(-sin(a_base), cos(a_base))     # clockwise tangent
-		var n := Vector2(cos(a_base), sin(a_base))      # bahar ki taraf
-		var tip := p + t * head_len
-		var pts := PackedVector2Array([tip, p + n * head_w, p - n * head_w])
-		draw_colored_polygon(pts, col)

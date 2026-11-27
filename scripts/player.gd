@@ -6,11 +6,16 @@ extends Node3D
 # finish_spin, squish, grow, cheer, reset, sit_h, STAND_H.
 # Player ka origin = KAMAR (hips). Khade hone par pair origin se STAND_H neeche hote hain.
 
-const MAN_SCALE := 1.15                 # character ka size (bada/chhota karna ho to yahi badlo)
-const HIP_Y := 0.6                      # glb mein hips ki unchai (pair y=0)
-const STAND_H := HIP_Y * MAN_SCALE
+# Size / unchai har character ki alag (Characters.LIST). Ye Squeezy Man ke default hain.
+const MAN_SCALE := 1.15
+const HIP_Y := 0.6
+const STAND_H := HIP_Y * MAN_SCALE      # (purane tools ke liye) Squeezy Man ki khade hone ki unchai
 const SIT_H := 0.2
 const MAX_BUTT := 2.3
+
+var stand_h := STAND_H     # khade hone par pair origin (kamar) se kitna neeche
+var sit_base := SIT_H      # baithne par kamar cheez ke upar
+var char_id := ""
 
 var body: Node3D           # flips isi ko ghumate hain (pivot = kamar)
 var man: SqueezyMan
@@ -25,12 +30,28 @@ var _crouch_ms := -10000
 func _ready() -> void:
 	body = Node3D.new()
 	add_child(body)
+	set_character(GameData.character)
+
+
+## Chuna hua character lagao (shop se badalne par bhi). Purana model hata ke naya.
+func set_character(id: String) -> void:
+	var c := Characters.info(id)
+	if c.id == char_id and man != null:
+		return
+	char_id = c.id
+	if man:
+		man.queue_free()
+	stand_h = float(c.hip_y) * float(c.scale)
+	sit_base = float(c.sit_h)
 	man = SqueezyMan.new()
-	man.scale = Vector3.ONE * MAN_SCALE
-	man.position.y = -STAND_H          # pair zameen par, origin kamar par
+	man.model_path = c.model
+	man.pivot_height = float(c.pivot)
+	man.scale = Vector3.ONE * float(c.scale)
+	man.position.y = -stand_h          # pair zameen par, origin kamar par
 	man.rotation.y = PI                # glb ka front +Z hai, game aage -Z ki taraf jaata hai
 	body.add_child(man)
-	man.set_fat(0.0, true)
+	man.set_fat((butt_size - 1.0) / (MAX_BUTT - 1.0), true)
+	pose = ""
 	set_pose("stand", 0.0)
 
 
@@ -64,7 +85,7 @@ func set_pose(pname: String, dur: float) -> void:
 
 # Baithne par kamar kitni upar hoti hai (moti kamar = thoda zyada)
 func sit_h() -> float:
-	return SIT_H + 0.12 * (butt_size - 1.0)
+	return sit_base + 0.12 * (butt_size - 1.0)
 
 
 # ---------------- Flips ----------------

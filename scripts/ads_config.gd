@@ -7,10 +7,14 @@ extends RefCounted
 # --- Asli (sirf release build mein)
 const RELEASE_APP_ID := "ca-app-pub-9987799703505828~4755476455"
 const RELEASE_INTERSTITIAL := "ca-app-pub-9987799703505828/4508064440"   # level_complete
+# Rewarded (Shop: "ad dekho, coins pao"). TODO Rahul: AdMob mein naya Rewarded ad unit bana kar ID yahan.
+# Khaali rahe to release build mein rewarded offers chhup jaate hain.
+const RELEASE_REWARDED := ""
 
 # --- Google ke official TEST IDs (debug build)
 const TEST_APP_ID := "ca-app-pub-3940256099942544~3347511713"
 const TEST_INTERSTITIAL := "ca-app-pub-3940256099942544/1033173712"
+const TEST_REWARDED := "ca-app-pub-3940256099942544/5224354917"
 
 # --- Niyam
 const FIRST_AD_LEVEL := 3            # level 1 aur 2 ke baad koi ad nahi
@@ -33,3 +37,7 @@ const UMP_DEBUG_EEA := true
 
 static func interstitial_id() -> String:
 	return TEST_INTERSTITIAL if OS.is_debug_build() else RELEASE_INTERSTITIAL
+
+
+static func rewarded_id() -> String:
+	return TEST_REWARDED if OS.is_debug_build() else RELEASE_REWARDED

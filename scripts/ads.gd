@@ -1,6 +1,6 @@
 class_name Ads
 extends Node
-## AdMob interstitial (level complete ke baad) + Google UMP consent (GDPR).
+## AdMob interstitial (level complete ke baad) + rewarded (Shop: ad dekho, coins pao) + Google UMP consent.
 ## Niyam (scripts/ads_config.gd): level 1-2 par ad nahi, do ads ke beech 45s, ad taiyaar na ho
 ## ya internet na ho to game bina ruke aage. Desktop / editor par sab kuch no-op.
 ## Debug build = Google TEST ad IDs, release build = asli IDs.
@@ -21,6 +21,12 @@ var _showing := false
 var _was_muted := false
 var _show_id := 0               # har ad ka apna number (purane timers/callbacks se bachav)
 var _visible_id := -1            # kaunsa ad sach mein screen par aaya
+var _rw: RewardedAd = null       # taiyaar rewarded ad
+var _rw_loading := false
+var _rw_retry := 15.0
+var _rw_showing := false
+
+signal rewarded_ready_changed    # Shop button "WATCH AD" / "LOADING" badalne ke liye
 
 
 func _ready() -> void:
@@ -103,6 +109,7 @@ func _init_sdk() -> void:
 		initialized = true
 		_log("MobileAds initialized (%s)" % ("TEST ids" if OS.is_debug_build() else "release ids"))
 		_load()
+		_load_rewarded()
 	MobileAds.initialize(l)
 
 
@@ -175,6 +182,84 @@ func _finish(id: int) -> void:
 	if cb.is_valid():
 		cb.call()
 	_load()
+
+
+# ------------------------------------------------------------------ rewarded (Shop)
+
+## Rewarded offers dikhane hain? (Android par ID ho; desktop debug mein nakli ad se test)
+func rewarded_available() -> bool:
+	if enabled:
+		return AdsConfig.rewarded_id() != ""
+	return OS.is_debug_build()
+
+
+func rewarded_ready() -> bool:
+	if not enabled:
+		return OS.is_debug_build()
+	return can_request and _rw != null and not _rw_showing
+
+
+func _load_rewarded() -> void:
+	if not initialized or not can_request or _rw_loading or _rw != null or AdsConfig.rewarded_id() == "":
+		return
+	_rw_loading = true
+	var cb := RewardedAdLoadCallback.new()
+	cb.on_ad_loaded = func(ad: RewardedAd) -> void:
+		_rw_loading = false
+		_rw_retry = 15.0
+		_rw = ad
+		_log("rewarded loaded")
+		rewarded_ready_changed.emit()
+	cb.on_ad_failed_to_load = func(err: LoadAdError) -> void:
+		_rw_loading = false
+		_log("rewarded load fail: %s" % (err.message if err else "?"))
+		get_tree().create_timer(_rw_retry, true).timeout.connect(_load_rewarded)
+		_rw_retry = minf(_rw_retry * 2.0, 300.0)
+	RewardedAdLoader.new().load(AdsConfig.rewarded_id(), AdRequest.new(), cb)
+
+
+## Rewarded ad dikhao. on_closed(earned: bool) ZAROOR chalega (ad band hone / fail hone par).
+## earned = true sirf jab user ne poora ad dekha (Google ka reward callback).
+func show_rewarded(on_closed: Callable) -> void:
+	if not enabled:
+		# Desktop debug: nakli ad (turant reward), taaki Shop ka flow test ho sake
+		on_closed.call(OS.is_debug_build())
+		return
+	if not rewarded_ready():
+		on_closed.call(false)
+		_load_rewarded()
+		return
+	_rw_showing = true
+	var ad := _rw
+	_rw = null
+	rewarded_ready_changed.emit()
+	var earned := [false]
+	var done := [false]
+	var finish := func() -> void:
+		if done[0]:
+			return
+		done[0] = true
+		_rw_showing = false
+		_mute(false)
+		ad.destroy()
+		on_closed.call(earned[0])
+		_load_rewarded()
+		rewarded_ready_changed.emit()
+	var fs := FullScreenContentCallback.new()
+	fs.on_ad_showed_full_screen_content = func() -> void:
+		_last_shown = _now()          # turant interstitial na aaye
+	fs.on_ad_dismissed_full_screen_content = func() -> void:
+		# reward callback kabhi dismiss ke thoda baad aata hai: ek frame ruk kar
+		get_tree().create_timer(0.3, true).timeout.connect(finish)
+	fs.on_ad_failed_to_show_full_screen_content = func(err: AdError) -> void:
+		_log("rewarded show fail: %s" % (err.message if err else "?"))
+		finish.call()
+	ad.full_screen_content_callback = fs
+	var rl := OnUserEarnedRewardListener.new()
+	rl.on_user_earned_reward = func(_item: RewardedItem) -> void:
+		earned[0] = true
+	_mute(true)
+	ad.show(rl)
 
 
 # Ad ke dauran game ki saari awaaz (music + sound) band

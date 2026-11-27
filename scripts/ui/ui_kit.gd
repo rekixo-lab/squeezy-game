@@ -60,7 +60,8 @@ static func label(text: String, size: int, col: Color = Color.WHITE,
 # Image wala button (dabane pe darker image)
 static func tex_button(normal: String, pressed_tex: String, pos: Vector2, size: Vector2) -> TextureButton:
 	var b := TextureButton.new()
-	b.texture_normal = tex(normal)
+	if normal != "":
+		b.texture_normal = tex(normal)
 	if pressed_tex != "":
 		b.texture_pressed = tex(pressed_tex)
 	b.ignore_texture_size = true
@@ -77,7 +78,12 @@ static func tex_button(normal: String, pressed_tex: String, pos: Vector2, size: 
 
 # Chamakdaar rangeen button + text.  col: green / red / yellow / purple
 static func text_button(col: String, text: String, size: Vector2, font_size: int = 46) -> TextureButton:
-	var b := tex_button("btn_%s.png" % col, "", Vector2.ZERO, size)
+	# Button khud bina image; peeche Pill3 (gol sire waise hi, sirf beech khinchta hai)
+	var b := tex_button("", "", Vector2.ZERO, size)
+	var bg := Pill3.new()
+	bg.texture = tex("v2/btn_%s.png" % col)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(bg)
 	b.custom_minimum_size = size
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var outline := {"green": Color(0.12, 0.42, 0.04), "red": Color(0.5, 0.03, 0.08),
@@ -159,3 +165,30 @@ static func safe_insets(node: CanvasItem) -> Dictionary:
 static func cover(canvas: Vector2) -> Dictionary:
 	var s := maxf(canvas.x / W, canvas.y / H)
 	return {"scale": s, "offset": (canvas - Vector2(W, H) * s) / 2.0}
+
+
+# Gol siron wali patti (pill) ko kisi bhi size mein bina kone khinche banana (3-slice):
+# baayan aur daayan sira unchai ke hisaab se scale (shape same), sirf beech ka hissa lamba hota hai.
+class Pill3 extends Control:
+	const CAP := 0.6        # sira = texture ki unchai ka itna hissa (gol kona + thoda chamak)
+	var texture: Texture2D:
+		set(v):
+			texture = v
+			queue_redraw()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		if texture == null or size.y <= 0.0:
+			return
+		var tw := float(texture.get_width())
+		var th := float(texture.get_height())
+		var cap_src := minf(th * CAP, tw * 0.5)
+		var cap_dst := minf(size.y * cap_src / th, size.x * 0.5)
+		draw_texture_rect_region(texture, Rect2(0, 0, cap_dst, size.y), Rect2(0, 0, cap_src, th))
+		draw_texture_rect_region(texture, Rect2(size.x - cap_dst, 0, cap_dst, size.y), Rect2(tw - cap_src, 0, cap_src, th))
+		if size.x > cap_dst * 2.0:
+			draw_texture_rect_region(texture, Rect2(cap_dst, 0, size.x - cap_dst * 2.0, size.y),
+				Rect2(cap_src, 0, tw - cap_src * 2.0, th))

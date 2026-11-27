@@ -14,7 +14,7 @@ Fields marked ⚠️ need a decision or an action from the owner (Rahul). Everyt
 | App or game | Game |
 | Category | Casual |
 | Free or paid | Free |
-| Contains ads | **Yes** (Google AdMob interstitials) |
+| Contains ads | **Yes** (Google AdMob interstitials + opt-in rewarded ads for in-game coins) |
 | In-app purchases | **No** |
 
 ### ⚠️ Name risk
@@ -131,7 +131,7 @@ Personal Play developer accounts created after 13 Nov 2023 must run a **closed t
 - targetSdk 36 (Android 16), the requirement for new apps and updates from 31 Aug 2026 · minSdk 24
 - Architectures: arm64-v8a + armeabi-v7a
 - Permissions (all from the Google Mobile Ads SDK, all install-time/normal, no runtime prompts): INTERNET, ACCESS_NETWORK_STATE, AD_ID (+ com.google.android.gms.permission.AD_ID), READ_BASIC_PHONE_STATE, WAKE_LOCK, FOREGROUND_SERVICE, and androidx's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Gameplay itself is fully offline.
-- AdMob: App ID `ca-app-pub-9987799703505828~4755476455`, interstitial `level_complete` = `ca-app-pub-9987799703505828/4508064440` (release builds only; debug builds use Google test IDs). ⚠️ AdMob → Blocking controls → **Content** → **Maximum ad content rating: PG** (the code also sets PG).
+- AdMob: App ID `ca-app-pub-9987799703505828~4755476455`, interstitial `level_complete` = `ca-app-pub-9987799703505828/4508064440`, rewarded (Shop free coins) = ⚠️ TODO: create in AdMob and set `RELEASE_REWARDED` in `scripts/ads_config.gd` (release builds only; debug builds use Google test IDs). ⚠️ AdMob → Blocking controls → **Content** → **Maximum ad content rating: PG** (the code also sets PG).
 - versionCode 2 / versionName 1.0.1. **Every new upload needs a higher versionCode** (in `export_presets.cfg`).
 - Upload file: `bash tools/build_release.sh` writes exactly ONE file to `build/upload/squeezy_game_v<name>_code<code>.aab`; logs, manifest and test .apks go to `build/test/`.
 - In-app privacy policy: Settings → "Privacy Policy" (always visible, opens the URL above in the browser). "Privacy options" (UMP) is shown only where UMP says it is required.

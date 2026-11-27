@@ -39,6 +39,14 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	await _wait(1.5)
 	game = main.game
+	# AUTOPLAY_FX=1: test mein confetti/effects ON (aakhir mein asli setting wapas save)
+	var fx_was: bool = GameData.effects
+	if OS.has_environment("AUTOPLAY_FX"):
+		GameData.effects = true
+	# AUTOPLAY_CHAR=panda: test us character se (aakhir mein asli character wapas)
+	var char_was: String = GameData.character
+	if OS.has_environment("AUTOPLAY_CHAR"):
+		game.player.set_character(OS.get_environment("AUTOPLAY_CHAR"))
 	await _shot("home")
 	main.show_map()
 	await _wait(1.0)
@@ -61,6 +69,9 @@ func _run() -> void:
 				break
 		all_ok = all_ok and ok
 	print("[done] all_won=", all_ok)
+	GameData.effects = fx_was
+	GameData.character = char_was
+	GameData.save_data()
 	quit()
 
 

@@ -59,9 +59,8 @@ func _ready() -> void:
 	hdr.offset_bottom = 140
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hdr)
-	UIKit.image(hdr, "deco_cloud.png", Vector2(576, 7), Vector2(144, 124))
-	UIKit.image(hdr, "map_header.png", Vector2(174.7, 9.7), Vector2(376.7, 117))
-	var bb := UIKit.tex_button("map_back.png", "map_back_p.png", Vector2(9.7, 9.7), Vector2(118.3, 115.3))
+	UIKit.image(hdr, "v2/map_header.png", Vector2(172, 10), Vector2(376, 117))
+	var bb := UIKit.tex_button("v2/btn_back.png", "", Vector2(12, 10), Vector2(116, 116))
 	bb.pressed.connect(func(): back.emit())
 	hdr.add_child(bb)
 	resized.connect(_place_header)
@@ -140,9 +139,10 @@ class LevelBtn extends Button:
 		var down := get_draw_mode() == DRAW_PRESSED
 		var r := Rect2(Vector2.ZERO, size)
 		# parchhai
-		draw_texture_rect(UIKit.tex("lvl_btn.png"), Rect2(Vector2(0, 10), size), false, Color(0.2, 0.0, 0.3, 0.35))
-		var tname := "lvl_btn_lock.png" if locked else ("lvl_btn_p.png" if down else "lvl_btn.png")
-		draw_texture_rect(UIKit.tex(tname), r, false)
+		draw_texture_rect(UIKit.tex("v2/lvl_btn.png"), Rect2(Vector2(0, 10), size), false, Color(0.2, 0.0, 0.3, 0.35))
+		# abhi wala level peela, khule hue purple, band halke purple
+		var tname := "v2/lvl_btn_lock.png" if locked else ("v2/lvl_btn_cur.png" if level == GameData.unlocked else "v2/lvl_btn.png")
+		draw_texture_rect(UIKit.tex(tname), r, false, Color(0.8, 0.8, 0.8) if down else Color.WHITE)
 		var f := UIKit.font()
 		var fs := 62 if level < 100 else 50
 		var txt := str(level)
@@ -152,11 +152,12 @@ class LevelBtn extends Button:
 		draw_string_outline(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, outline)
 		draw_string(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.92, 0.9, 0.95) if locked else Color.WHITE)
 		if locked:
-			# chhota taala
-			var c := Vector2(size.x - 30, size.y - 34)
-			draw_arc(c + Vector2(0, -10), 9, PI, TAU, 12, Color(0.35, 0.3, 0.4), 5)
-			draw_rect(Rect2(c + Vector2(-14, -10), Vector2(28, 22)), Color(0.35, 0.3, 0.4))
-			draw_rect(Rect2(c + Vector2(-11, -7), Vector2(22, 16)), Color(1.0, 0.82, 0.25))
+			# taala (Rahul ki lock image): neeche-daayein kone par, thoda bahar nikla hua + halki parchhai
+			var lt := UIKit.tex("v2/lock.png")
+			var lsz := Vector2(42, 42.0 * lt.get_height() / lt.get_width())
+			var lp := Vector2(size.x - lsz.x + 6, size.y - lsz.y + 8)
+			draw_texture_rect(lt, Rect2(lp + Vector2(2, 4), lsz), false, Color(0, 0, 0, 0.3))
+			draw_texture_rect(lt, Rect2(lp, lsz), false)
 
 
 # ---------------- "Yahan ho" wala teer ----------------
@@ -177,9 +178,9 @@ class Marker extends Control:
 # ---------------- Ghaas, raasta, patthar, paani ----------------
 class MapCanvas extends Control:
 	var map: LevelMap
-	const DECOS := [["deco_rock_pink.png", 170.0], ["deco_rock_gray.png", 130.0], ["deco_rock_gray2.png", 130.0],
-		["deco_rock_small.png", 70.0], ["deco_fence.png", 170.0], ["deco_bush.png", 90.0],
-		["deco_tuft.png", 85.0], ["deco_tuft2.png", 95.0], ["deco_tuft3.png", 70.0], ["deco_tuft.png", 75.0]]
+	# Sirf naye (v2) patthar aur ghaas. Purani ghaas, lakdi ki fence aur badal Rahul ne hatwa diye.
+	const DECOS := [["v2/rock_pink.png", 170.0], ["v2/rock_gray.png", 120.0], ["v2/rock_gray2.png", 130.0],
+		["v2/rock_small.png", 80.0], ["v2/tuft.png", 85.0], ["v2/tuft.png", 95.0], ["v2/tuft.png", 70.0]]
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -187,8 +188,13 @@ class MapCanvas extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		# ghaas
-		draw_rect(Rect2(0, 0, w, h), Color("a5e604"))
+		# ghaas: Rahul ki hari background image, chaudai ke hisaab se upar se neeche tak repeat
+		var bgt := UIKit.tex("v2/map_bg.jpg")
+		var th := w * bgt.get_height() / float(bgt.get_width())
+		var ty := 0.0
+		while ty < h:
+			draw_texture_rect(bgt, Rect2(0, ty, w, th + 1.0), false)
+			ty += th
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
 		for i in 900:
@@ -202,7 +208,7 @@ class MapCanvas extends Control:
 			edge.append(Vector2(x, top_y + sin(x * 0.03) * 12.0))
 		edge.append(Vector2(w, top_y + 40))
 		edge.append(Vector2(0, top_y + 40))
-		draw_colored_polygon(edge, Color("a5e604"))
+		draw_colored_polygon(edge, Color("a1f80f"))   # map_bg.jpg jaisa hara
 
 		# raasta (purple kinaara + ret)
 		var pts := PackedVector2Array()
@@ -234,17 +240,11 @@ class MapCanvas extends Control:
 			var tex := UIKit.tex(it[2])
 			var sw: float = it[3]
 			var sz := Vector2(sw, sw * tex.get_height() / float(tex.get_width()))
-			var flip: bool = it[4] and it[2].begins_with("deco_tuft")
+			var flip: bool = it[4] and "tuft" in it[2]
 			var rect := Rect2(Vector2(it[1], it[0]) - sz / 2.0, sz)
 			if flip:
 				rect = Rect2(rect.position + Vector2(sz.x, 0), Vector2(-sz.x, sz.y))
 			draw_texture_rect(tex, rect, false)
-
-		# neeche paani
-		var wt := UIKit.tex("map_water.png")
-		var wh := w * wt.get_height() / float(wt.get_width())
-		draw_rect(Rect2(0, h - wh * 0.6, w, wh * 0.6), Color("12b3ff"))
-		draw_texture_rect(wt, Rect2(0, h - wh * 1.15, w, wh), false)
 
 	func _shift(p: PackedVector2Array, off: Vector2) -> PackedVector2Array:
 		var o := PackedVector2Array()

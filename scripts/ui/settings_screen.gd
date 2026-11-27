@@ -7,7 +7,7 @@ signal closed
 
 
 const PRIVACY_URL := "https://squeezy-game.rekixo.com/privacy-policy.html"
-const HEADER_H := 186.0                # settings_bg.jpg mein "Settings" patti ki unchai (design units)
+const HEADER_H := 150.0                # upar ki "Settings" patti (design units)
 const HEADER_COL := Color(0.204, 0.345, 0.992)
 const BODY_COL := Color(0.122, 0.157, 0.373)
 
@@ -31,33 +31,68 @@ func _ready() -> void:
 	top_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_fill)
 
-	var src: Texture2D = UIKit.tex("settings_bg.jpg")
-	var k := src.get_height() / UIKit.H
-	hdr = _part(src, Rect2(0, 0, src.get_width(), HEADER_H * k), Vector2(UIKit.W, HEADER_H))
-	body = _part(src, Rect2(0, HEADER_H * k, src.get_width(), src.get_height() - HEADER_H * k),
-		Vector2(UIKit.W, UIKit.H - HEADER_H))
-
-	var close := UIKit.tex_button("set_close.png", "set_close_p.png", Vector2(606, 59.3), Vector2(92, 92))
+	# Pehle settings_bg.jpg (button chhapi image) thi: naye button ke peeche purane jhaankte the
+	# (Help ke charon taraf safed, OFF ke peeche hara). Ab sab code se, koi chhapi image nahi.
+	hdr = Control.new()
+	hdr.size = Vector2(UIKit.W, HEADER_H)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hdr)
+	var title := UIKit.label("Settings", 72, Color.WHITE, Color(0.1, 0.15, 0.5), 14)
+	title.position = Vector2(0, 30)
+	title.size = Vector2(UIKit.W, 100)
+	hdr.add_child(title)
+	var close := UIKit.tex_button("v2/btn_close.png", "", Vector2(603, 26), Vector2(98, 98))
 	close.pressed.connect(func(): closed.emit())
 	hdr.add_child(close)
 
-	var keys := ["music", "sound", "effects"]
+	body = Control.new()
+	body.size = Vector2(UIKit.W, UIKit.H - HEADER_H)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(body)
+	# gol kinaron wala panel: Music / Sound / Effect
+	var panel := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.13, 0.33)
+	sb.border_color = Color(0.36, 0.42, 0.95)
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(34)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.position = Vector2(36, 50)
+	panel.size = Vector2(648, 330)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(panel)
+	var rows := [["music", "Music", "v2/icon_music.png"], ["sound", "Sound", "v2/icon_sound.png"], ["effects", "Effect", "v2/icon_effect.png"]]
 	for i in 3:
+		var y := 50.0 + 15.0 + i * 100.0
+		var ic := UIKit.image(body, rows[i][2], Vector2(78, y + 14), Vector2(72, 72))
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var nl := UIKit.label(rows[i][1], 48, Color.WHITE, Color(0.06, 0.08, 0.25), 10)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nl.position = Vector2(172, y)
+		nl.size = Vector2(260, 100)
+		body.add_child(nl)
 		var p := Pill.new()
-		p.key = keys[i]
-		p.position = Vector2(474.3, 288.0 + i * 108.6 - HEADER_H)
-		p.size = Vector2(186.3, 69.7)
+		p.key = rows[i][0]
+		p.position = Vector2(452, y + 15)
+		p.size = Vector2(196, 72)
 		body.add_child(p)
+		if i < 2:
+			var sep := ColorRect.new()
+			sep.color = Color(0.25, 0.3, 0.62)
+			sep.position = Vector2(72, y + 98)
+			sep.size = Vector2(576, 3)
+			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			body.add_child(sep)
 
-	var help := UIKit.tex_button("set_help.png", "set_help_p.png", Vector2(81.7, 713 - HEADER_H), Vector2(556.7, 121.7))
+	var help := UIKit.tex_button("v2/btn_help.png", "", Vector2(76, 450), Vector2(568, 136))
 	help.pressed.connect(_show_help)
 	body.add_child(help)
-	var quit := UIKit.tex_button("set_quit.png", "set_quit_p.png", Vector2(81.7, 891.7 - HEADER_H), Vector2(556.7, 131.7))
+	var quit := UIKit.tex_button("v2/btn_quit.png", "", Vector2(76, 620), Vector2(568, 138))
 	quit.pressed.connect(func(): get_tree().quit())
 	body.add_child(quit)
 
 	# Privacy Policy: HAR desh mein hamesha dikhe (Play policy: app ke andar policy ka link zaroori)
-	var policy := _link_button("Privacy Policy", 1045)
+	var policy := _link_button("Privacy Policy", 945)
 	policy.pressed.connect(func():
 		Audio.play("click")
 		var err := OS.shell_open(PRIVACY_URL)
@@ -66,7 +101,7 @@ func _ready() -> void:
 	body.add_child(policy)
 
 	# Privacy options (ads consent dobara chunna): sirf jab UMP kahe REQUIRED (EU/UK GDPR ya US states)
-	privacy = _link_button("Privacy options", 1115)
+	privacy = _link_button("Privacy options", 1015)
 	privacy.pressed.connect(func():
 		Audio.play("click")
 		Ads.I.show_privacy_options())
@@ -99,24 +134,6 @@ func _update_privacy() -> void:
 	privacy.visible = Ads.I != null and Ads.I.privacy_options_required()
 
 
-func _part(src: Texture2D, region: Rect2, sz: Vector2) -> Control:
-	var at := AtlasTexture.new()
-	at.atlas = src
-	at.region = region
-	var c := Control.new()
-	c.size = sz
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(c)
-	var r := TextureRect.new()
-	r.texture = at
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.size = sz
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(r)
-	return c
-
-
 func _layout() -> void:
 	var sz := size
 	if sz.x <= 0 or sz.y <= 0:
@@ -141,14 +158,18 @@ func _show_help() -> void:
 class Pill extends TextureButton:
 	var key := "music"
 	var txt: Label
+	var bg: UIKit.Pill3       # hari / laal patti, gol sire bina khinche
 
 	func _ready() -> void:
 		ignore_texture_size = true
 		stretch_mode = TextureButton.STRETCH_SCALE
 		focus_mode = Control.FOCUS_NONE
+		bg = UIKit.Pill3.new()
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(bg)
 		txt = UIKit.label("", 40, Color.WHITE, Color.BLACK, 10)
 		txt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		txt.offset_left = 30
+		txt.offset_bottom = -6
 		add_child(txt)
 		pressed.connect(_toggle)
 		button_down.connect(func(): modulate = Color(0.85, 0.85, 0.85))
@@ -179,6 +200,6 @@ class Pill extends TextureButton:
 
 	func _show() -> void:
 		var on := _value()
-		texture_normal = UIKit.tex("pill_on.png" if on else "pill_off.png")
+		bg.texture = UIKit.tex("v2/btn_green.png" if on else "v2/btn_red.png")
 		txt.text = "ON" if on else "OFF"
 		txt.add_theme_color_override("font_outline_color", Color(0.1, 0.4, 0.03) if on else Color(0.45, 0.02, 0.08))

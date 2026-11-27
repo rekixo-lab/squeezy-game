@@ -33,3 +33,11 @@ Thumbs.db
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# Character banane wali Python libraries (local)
+tools/char/.venv/
+tools/char/out/
+
+# Python cache + editor ki adhuri (temp) files
+__pycache__/
+*.tmp.*

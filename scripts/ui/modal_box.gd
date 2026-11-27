@@ -58,6 +58,22 @@ func _build(title: String, body: String) -> void:
 	tw.tween_property(self, "modulate:a", 1.0, 0.15)
 
 
+# Inaam ki line: icon (coin / gem) + "+35", beech mein
+func add_reward(icon: String, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	var ic := TextureRect.new()
+	ic.texture = UIKit.tex(icon)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.custom_minimum_size = Vector2(66, 66)
+	row.add_child(ic)
+	row.add_child(UIKit.label(text, 50, Color.WHITE, UIKit.PURPLE_DARK, 12))
+	vbox.add_child(row)
+	return row
+
+
 func add_button(col: String, text: String, cb: Callable) -> TextureButton:
 	var b := UIKit.text_button(col, text, Vector2(440, 104), 46)
 	vbox.add_child(b)
