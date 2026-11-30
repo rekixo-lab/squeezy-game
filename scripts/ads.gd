@@ -137,6 +137,13 @@ func _now() -> float:
 
 
 ## Level jeetne ke baad (NEXT dabane par) bulao. Ad dikhe ya na dikhe, on_done ZAROOR chalega.
+## Shop mein coins se diamonds khareedne ke baad ("THANK YOU!" popup ka OK): wahi interstitial, wahi niyam
+## (level_complete jaise): khiladi kam se kam FIRST_AD_LEVEL tak pahuncha ho, pichhle ad se MIN_GAP_SEC,
+## ad load na ho to chhod do. Kharidari ke BEECH mein nahi, uske poora hone ke baad (Rahul, 30 Nov 2026).
+func after_purchase(on_done: Callable) -> void:
+	level_complete(GameData.unlocked, on_done)
+
+
 func level_complete(level: int, on_done: Callable) -> void:
 	var ok := enabled and can_request and _ad != null and not _showing \
 		and level >= AdsConfig.FIRST_AD_LEVEL and _now() - _last_shown >= AdsConfig.MIN_GAP_SEC

@@ -27,7 +27,8 @@ static func load_data() -> void:
 	if not owned_chars.has("squeezy"):
 		owned_chars.append("squeezy")
 	character = str(cfg.get_value("game", "character", "squeezy"))
-	if not owned_chars.has(character) or Characters.info(character).id != character:
+	# Characters.owned(): debug test mode mein sab apne (restart par chuna hua character na hate)
+	if not Characters.owned(character) or Characters.info(character).id != character:
 		character = "squeezy"       # khareeda nahi / character game se hat gaya (jaise Strongman)
 	unlocked = clampi(int(cfg.get_value("game", "unlocked", cfg.get_value("game", "level", 1))), 1, MAX_LEVEL)
 	ad_offers = Dictionary(cfg.get_value("game", "ad_offers", {}))

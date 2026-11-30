@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.."
 
 KS="${KS:-$HOME/keys/squeezy-upload.jks}"
 ALIAS="${ALIAS:-upload}"
+# JDK 17: purana ~/.local/opt wala, warna system ka (Ubuntu openjdk-17)
 JDK="${JDK:-$HOME/.local/opt/jdk-17.0.21+9}"
+[ -x "$JDK/bin/java" ] || JDK="/usr/lib/jvm/java-17-openjdk-amd64"
 BT_JAR="${BT_JAR:-$HOME/.local/opt/bundletool/bundletool.jar}"
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 ADB="$SDK/platform-tools/adb"

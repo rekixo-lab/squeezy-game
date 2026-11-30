@@ -161,6 +161,23 @@ static func safe_insets(node: CanvasItem) -> Dictionary:
 	return out
 
 
+# Camera ke chhed / notch (cutout) kahan hain, canvas units mein. Desktop par khaali.
+# safe_insets() poori upar ki patti chhod deta hai; isse pata chalta hai ki kisi khaas jagah
+# (jaise daayein kone ki coin patti) ke saamne asal mein chhed hai ya nahi.
+static func cutouts(node: CanvasItem) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not OS.has_feature("mobile"):
+		return out
+	var canvas := node.get_viewport_rect().size
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x <= 0 or win.y <= 0:
+		return out
+	var k := canvas / win
+	for r in DisplayServer.get_display_cutouts():
+		out.append(Rect2(r.position * k, r.size * k))
+	return out
+
+
 # 720x1280 design ko poori screen par "cover" karne ka scale + offset (kuch kinare kat sakte hain)
 static func cover(canvas: Vector2) -> Dictionary:
 	var s := maxf(canvas.x / W, canvas.y / H)

@@ -10,8 +10,11 @@ cd "$(dirname "$0")/.."
 
 KS="${KS:-$HOME/keys/squeezy-upload.jks}"
 ALIAS="${ALIAS:-upload}"
+# JDK 17: purana ~/.local/opt wala, warna system ka (Ubuntu openjdk-17)
 JDK="${JDK:-$HOME/.local/opt/jdk-17.0.21+9}"
-GODOT="${GODOT:-$(command -v godot)}"
+[ -x "$JDK/bin/java" ] || JDK="/usr/lib/jvm/java-17-openjdk-amd64"
+GODOT="${GODOT:-$HOME/.local/opt/godot-4.7.2/godot}"
+[ -x "$GODOT" ] || GODOT="$(command -v godot)"
 BT_JAR="${BT_JAR:-$HOME/.local/opt/bundletool/bundletool.jar}"
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 ZA="$SDK/build-tools/36.1.0/zipalign"

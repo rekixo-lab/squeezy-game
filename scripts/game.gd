@@ -16,6 +16,10 @@ const STEP := 3.4            # platforms ke beech doori
 const PLAT_HALF := 0.95      # platform ki aadhi chaudai
 const WATER_Y := -0.3
 const CAM_OFFSET := Vector3(-2.3, 3.9, 6.4)
+# Jeet par camera hero ke saamne yahan pahunchta hai (hero se offset). 1.4 sec mein gol ghoom kar.
+const WIN_CAM := Vector3(1.5, 1.7, -4.4)
+const WIN_LOOK := Vector3(0, 0.9, 0)
+const WIN_CAM_TIME := 1.4
 
 enum S { READY, AIR, LANDING, SITTING, FALLING, LOST, WON }
 
@@ -43,6 +47,10 @@ var last_tap := 0.0
 var fail_timer := 0.0
 var cam_zoom := 1.0
 var shake := 0.0
+var _last_look := Vector3.ZERO     # camera pichhle frame mein kahan dekh raha tha
+var _win_t := 0.0                  # jeet ke baad kitna samay (camera ghumane ke liye)
+var _win_from := Vector3.ZERO      # jeet ke pal camera ka hero se offset
+var _win_look_from := Vector3.ZERO
 var build_id := 0
 
 var player: Player
@@ -498,6 +506,9 @@ func _falling(delta: float) -> void:
 
 func _win() -> void:
 	state = S.WON
+	_win_t = 0.0
+	_win_from = camera.position - player.position
+	_win_look_from = _last_look
 	cam_zoom = 1.15
 	var base: Vector3 = stop_pos[current]
 	player.set_pose("win", 0.25)
@@ -511,22 +522,19 @@ func _win() -> void:
 	Audio.play("win")
 	_update_ui()
 	_float_text("YOU WIN!", base + Vector3(0, 3.2, 0), Color(1.0, 0.85, 0.2), 130)
-	# Poori screen par girta kaagaz ka confetti (popup ke upar bhi). Ye jeet ka asli jashn hai,
-	# isliye Settings ke "Effect" OFF hone par bhi dikhta hai (3D confetti Effect ke saath band hota hai).
-	ConfettiRain.play(popups.get_parent())
-	# Jashn: camera hero ke saamne ghoomta hai (_process), confetti 3 baar phootta hai,
-	# popup thoda der se, taaki victory dance poora dikhe
-	for k in 3:
-		FX.confetti(world_root, base + Vector3([0.0, -1.2, 1.2][k], 1.5, -0.6), 110)
-		await get_tree().create_timer(0.45).timeout
-		if state != S.WON:
-			return
-	await get_tree().create_timer(0.45).timeout
+	# Poori screen par girta kaagaz ka confetti: jeet ka EKLAUTA confetti (Rahul, Nov 2026: 3D wale
+	# rangeen tukde jeet par hata diye). Settings ke "Effect" OFF hone par bhi dikhta hai.
+	var rain := ConfettiRain.play(popups.get_parent())
+	# Jashn: camera hero ke saamne ghoomta hai (_process), popup 1.8 sec baad, taaki victory dance poora dikhe
+	await get_tree().create_timer(1.8).timeout
 	if state != S.WON:
 		return
 	var last := level >= GameData.MAX_LEVEL
 	var m := ModalBox.open(popups, "LEVEL %d\nCOMPLETE!" % level,
 		"You finished all levels!" if last else "")
+	# Popup aate hi confetti uske PEECHE (NEXT / HOME aur title dhake nahi, peeche girta dikhta rahe)
+	if is_instance_valid(rain):
+		rain.get_parent().move_child(rain, popups.get_index())
 	m.add_reward("v2/coin.png", "+%d" % level_coins)       # sikka + kitne coins mile
 	if not last:
 		# NEXT: pehle (niyam ke hisaab se) interstitial ad, phir agla level. Ad na ho to turant.
@@ -550,10 +558,16 @@ func _process(delta: float) -> void:
 	var want := focus + CAM_OFFSET * cam_zoom
 	var look := focus + Vector3(0.4, 0.2, -3.2)
 	if state == S.WON:
-		# Jeet: camera ghoom kar hero ke saamne (aage -Z taraf), chehra aur naach dikhe
-		want = focus + Vector3(1.9, 2.0, -5.4)
-		look = focus + Vector3(0, 0.9, 0)
-	camera.position = camera.position.lerp(want, 1.0 - exp(-(2.5 if state == S.WON else 4.5) * delta))
+		# Jeet: camera hero ke chaaron taraf BAGAL se gol ghoom kar saamne aata hai.
+		# Seedhi line (lerp) mein camera hero ke beech se guzarta tha aur chehra kat jaata tha;
+		# slerp upar se ghoomta tha aur "YOU WIN!" text camera ke saamne aa jaata tha.
+		_win_t += delta
+		var k := smoothstep(0.0, 1.0, clampf(_win_t / WIN_CAM_TIME, 0.0, 1.0))
+		camera.position = focus + _orbit(_win_from, WIN_CAM, k)
+		look = _win_look_from.lerp(focus + WIN_LOOK, k)
+	else:
+		camera.position = camera.position.lerp(want, 1.0 - exp(-4.5 * delta))
+	_last_look = look
 	if shake > 0.0:
 		shake -= delta
 		camera.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.09
@@ -561,6 +575,13 @@ func _process(delta: float) -> void:
 
 	_update_shadow()
 	_update_hint()
+
+
+# Do offsets ke beech zameen ke barabar (Y axis ke chaaron taraf) ghoomna: kon, doori aur unchai alag-alag
+func _orbit(a: Vector3, b: Vector3, k: float) -> Vector3:
+	var yaw := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), k)
+	var r := lerpf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length(), k)
+	return Vector3(sin(yaw) * r, lerpf(a.y, b.y, k), cos(yaw) * r)
 
 
 func _update_shadow() -> void:
@@ -657,7 +678,9 @@ func _setup_ui() -> void:
 	bg.border_color = Color(0.55, 0.2, 0.75)
 	bg.set_border_width_all(3)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.42, 0.82, 0.1)
+	fill.bg_color = Color("b45cff")            # jamuni (Rahul, Nov 2026; pehle hara tha)
+	fill.border_color = Color("7a2ee0")        # neeche gehri jamuni patti: thoda ubhra hua dikhe
+	fill.border_width_bottom = 6
 	fill.set_corner_radius_all(14)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)

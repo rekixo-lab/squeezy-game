@@ -7,9 +7,9 @@ extends RefCounted
 # --- Asli (sirf release build mein)
 const RELEASE_APP_ID := "ca-app-pub-9987799703505828~4755476455"
 const RELEASE_INTERSTITIAL := "ca-app-pub-9987799703505828/4508064440"   # level_complete
-# Rewarded (Shop: "ad dekho, coins pao"). TODO Rahul: AdMob mein naya Rewarded ad unit bana kar ID yahan.
-# Khaali rahe to release build mein rewarded offers chhup jaate hain.
-const RELEASE_REWARDED := ""
+# Rewarded (Shop "FREE COINS": ad dekho, coins pao). AdMob ad unit "Rewarded ad" (Rahul, 30 Nov 2026).
+# Khaali karne par release build mein rewarded offers chhup jaate hain.
+const RELEASE_REWARDED := "ca-app-pub-9987799703505828/9092369769"
 
 # --- Google ke official TEST IDs (debug build)
 const TEST_APP_ID := "ca-app-pub-3940256099942544~3347511713"

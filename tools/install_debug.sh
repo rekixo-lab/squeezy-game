@@ -4,7 +4,12 @@
 #   bash tools/install_debug.sh [--reinstall]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# JDK 17: purana ~/.local/opt wala, warna system ka (Ubuntu openjdk-17)
 JDK="${JDK:-$HOME/.local/opt/jdk-17.0.21+9}"
+[ -x "$JDK/bin/java" ] || JDK="/usr/lib/jvm/java-17-openjdk-amd64"
+# Standard (non-.NET) Godot 4.7.2, CI jaisa (~/.local/opt/godot-4.7.2). Snap wale mein Android templates nahi.
+GODOT="${GODOT:-$HOME/.local/opt/godot-4.7.2/godot}"
+[ -x "$GODOT" ] || GODOT="$(command -v godot)"
 BT="$JDK/bin/java -jar ${BT_JAR:-$HOME/.local/opt/bundletool/bundletool.jar}"
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 ADB="$SDK/platform-tools/adb"
@@ -32,7 +37,7 @@ pick_phone() {
 mkdir -p build/test
 if [ "${SKIP_EXPORT:-0}" != 1 ]; then
 echo "== Debug export"
-godot --headless --path . --install-android-build-template \
+"$GODOT" --headless --path . --install-android-build-template \
   --export-debug "Android Release (Play Store AAB)" "$OUT" > build/test/export_debug.log 2>&1 \
   || { echo "Export fail: build/test/export_debug.log"; exit 1; }
 fi

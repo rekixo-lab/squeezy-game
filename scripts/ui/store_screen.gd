@@ -298,7 +298,11 @@ func _buy_gems(p: Dictionary) -> void:
 			coin_lbl.text = _fmt(GameData.coins)       # sirf ginti badlo (scroll wahin rahe)
 			gem_lbl.text = _fmt(GameData.diamonds)
 			var t := ModalBox.open(self, "THANK YOU!", "+%s Diamonds" % _fmt(int(p.amount)))
-			t.add_button("green", "OK", t.close))
+			t.add_button("green", "OK", func():
+				t.close()
+				# kharidari poori hone ke baad ad (niyam Ads.after_purchase mein; na ho to kuch nahi)
+				if Ads.I:
+					Ads.I.after_purchase(func(): pass)))
 	m.add_button("purple", "CANCEL", m.close)
 
 

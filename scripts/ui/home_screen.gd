@@ -51,6 +51,7 @@ func _ready() -> void:
 	scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scene)
 	UIKit.image(scene, "v2/home_bg.jpg", Vector2.ZERO, scene.size)
+	_side_strips()
 	UIKit.image(scene, "v2/barrel.png", BARREL_RECT.position, BARREL_RECT.size)
 	hero = UIKit.image(scene, "v2/hero.png", HERO_RECT.position, HERO_RECT.size)   # bina animation (Rahul)
 	logo = UIKit.image(scene, "v2/logo.png", LOGO_RECT.position, LOGO_RECT.size)
@@ -91,14 +92,30 @@ func _layout() -> void:
 	if sz.x <= 0 or sz.y <= 0:
 		return
 	var safe := UIKit.safe_insets(self)
-	var cv := UIKit.cover(sz)
-	var s: float = cv.scale
-	var off: Vector2 = cv.offset
+	# Scene hamesha poori UNCHAI mein fit (beech mein). Lambe phone par kinaare kat-te hain (pehle jaisa);
+	# chaudi screen (tablet / fold) par zoom nahi badhta, isliye logo / hero / Play aapas mein nahi chadhte,
+	# aur bachi jagah _side_strips ke aaina-baadal bharte hain. (Pehle "cover" tha: chaudi screen par
+	# zyada zoom, logo hero ke sir par aur Play barrel par aa jaata tha.)
+	var s: float = sz.y / UIKit.H
+	var off := Vector2((sz.x - UIKit.W * s) / 2.0, 0.0)
 	scene.position = off
 	scene.scale = Vector2(s, s)
 
-	# Upar: coin bar (notch ke neeche, daayein)
-	coin_bar.position = Vector2(sz.x - safe.right - coin_bar.size.x - MARGIN, safe.top + MARGIN)
+	# Upar: coin bar (daayein kone mein). Notch / camera ka chhed coin bar ke saamne ho tabhi uske neeche;
+	# warna bilkul upar (Rahul, Nov 2026: pehle hamesha poori notch-patti chhodta tha aur coin bar
+	# "SQUEEZY GAME" logo par chadh jaata tha, jabki upar jagah khaali thi).
+	var cx: float = sz.x - safe.right - coin_bar.size.x - MARGIN
+	var cy: float = MARGIN
+	var bar_rect := Rect2(cx - 8.0, 0.0, coin_bar.size.x + 16.0, MARGIN + coin_bar.size.y + 8.0)
+	for c in UIKit.cutouts(self):
+		if c.intersects(bar_rect):
+			cy = maxf(cy, c.end.y + MARGIN)
+	coin_bar.position = Vector2(cx, cy)
+
+	# Logo kabhi coin bar ke neeche na chhupe: zaroorat ho to logo thoda neeche (design units mein)
+	var logo_top: float = off.y + LOGO_RECT.position.y * s
+	var need: float = coin_bar.position.y + coin_bar.size.y + 4.0
+	logo.position.y = LOGO_RECT.position.y + maxf(0.0, need - logo_top) / s
 
 	# Neeche: Play + "Level N"
 	var play_y: float = sz.y - safe.bottom - PLAY_BOTTOM_GAP - PLAY_SIZE.y
@@ -107,7 +124,8 @@ func _layout() -> void:
 
 	# Daayein: settings / trophy / character ek ke neeche ek.
 	# Coin bar ke neeche aur Play ke upar hi rahein.
-	var right_x: float = sz.x - safe.right - MARGIN
+	# chaudi screen par buttons hero ke paas rahein (scene ke daayein hisse mein), door kinaare par nahi
+	var right_x: float = minf(sz.x - safe.right - MARGIN, off.x + 712.0 * s)
 	var top_min: float = coin_bar.position.y + coin_bar.size.y + 16.0
 	var y := maxf(off.y + 430.0 * s, top_min)
 	for b in [gear, lvl, character]:
@@ -115,6 +133,37 @@ func _layout() -> void:
 			continue
 		b.position = Vector2(right_x - b.size.x, minf(y, play_y - b.size.y - 12.0))
 		y += b.size.y + 10.0
+
+
+# Chaudi screen (tablet / fold) ke liye: background ke kinaare wala hissa (sirf aasmaan + baadal,
+# pillar nahi) dono taraf aaina (mirror) karke baar-baar lagao. Aaina jodne par kinaara bilkul milta hai,
+# koi joint nahi dikhta. Lambe phone par ye screen ke bahar rehte hain.
+const STRIP_PX := 180.0         # home_bg.jpg mein kinaare se kitna hissa (pillar ~185px se shuru hota hai)
+const STRIP_COUNT := 4          # har taraf (fold / tablet ke liye kaafi)
+
+
+func _side_strips() -> void:
+	var tex := UIKit.tex("v2/home_bg.jpg")
+	if tex == null:
+		return
+	var img_w := float(tex.get_width())
+	var img_h := float(tex.get_height())
+	var px := STRIP_PX * img_w / 941.0          # alag resolution ki image ho to bhi wahi hissa
+	var dw := px / img_w * UIKit.W                 # design units mein patti ki chaudai
+	for side in [-1, 1]:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(0.0 if side < 0 else img_w - px, 0.0, px, img_h)
+		for i in STRIP_COUNT:
+			var r := TextureRect.new()
+			r.texture = at
+			r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			r.stretch_mode = TextureRect.STRETCH_SCALE
+			r.flip_h = i % 2 == 0                  # pehli patti aaina, phir seedhi, phir aaina ...
+			r.size = Vector2(dw, UIKit.H)
+			r.position = Vector2(-(i + 1) * dw if side < 0 else UIKit.W + i * dw, 0.0)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			scene.add_child(r)
 
 
 func _process(delta: float) -> void:

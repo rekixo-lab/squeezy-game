@@ -46,6 +46,7 @@ func set_character(id: String) -> void:
 	man = SqueezyMan.new()
 	man.model_path = c.model
 	man.pivot_height = float(c.pivot)
+	man.mouth_max = float(c.get("mouth_max", 1.0))
 	man.scale = Vector3.ONE * float(c.scale)
 	man.position.y = -stand_h          # pair zameen par, origin kamar par
 	man.rotation.y = PI                # glb ka front +Z hai, game aage -Z ki taraf jaata hai

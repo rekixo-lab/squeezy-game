@@ -14,18 +14,29 @@ extends RefCounted
 # coins   : daam coins mein (0 = nahi)
 # diamonds: daam diamonds mein (0 = nahi). Dono 0 = free
 # type    : "human" ya "animal" (Character screen ke tab)
+# mouth_max: (optional) munh kitna khule, 0..1 (default 1). Squeezy: 0 = hamesha base wali khuli
+#           muskaan. Uska mouth_open shape (a) 0.3 se zyada par munh ko thodi ke peeche le jaata hai (kaala
+#           gaddha) aur (b) phone (Mali GPU) par "fat" ke saath milkar munh se pairon tak keel / toota munh
+#           banata hai. Base muskaan pehle se achhi dikhti hai.
 
 const DEFAULT := "squeezy"
 
-## TEST: sab characters free (Rahul sab ko test karna chahta hai, Nov 2026).
-## DHYAN: release se pehle false karo, warna daam (coins/diamonds) nahi lagenge.
+## TEST: true = sab characters free (sirf DEBUG build mein; OS.is_debug_build()). Release / Play Store
+## build mein hamesha daam (coins/diamonds) lagte hain.
+## Band (Rahul, Nov 2026: testing ho gayi, ab debug mein bhi Panda / Orangutan / Polar Bear diamonds se).
+## Phir se sab characters free chahiye to true karo.
 const TEST_ALL_FREE := false
+
+
+static func test_all_free() -> bool:
+	return TEST_ALL_FREE and OS.is_debug_build()
 
 # Strongman hata diya (Rahul, Nov 2026: acha nahi lag raha tha). Uski purani line:
 #   id strongman, human, hero_strongman.glb, scale 1.0, hip_y 0.86, pivot 0.95, 40000 coins
 const LIST := [
 	{"id": "squeezy", "type": "human", "name": "Squeezy Man", "model": "res://models/squeezy_man.glb",
-		"scale": 1.15, "hip_y": 0.6, "pivot": 0.62, "sit_h": 0.2, "coins": 0, "diamonds": 0, "portrait": "v2/char_squeezy.png"},
+		"scale": 1.15, "hip_y": 0.6, "pivot": 0.62, "sit_h": 0.2, "coins": 0, "diamonds": 0, "portrait": "v2/char_squeezy.png",
+		"mouth_max": 0.0},
 	{"id": "panda", "type": "animal", "name": "Panda", "model": "res://models/hero_panda.glb",
 		"scale": 1.15, "hip_y": 0.6, "pivot": 0.62, "sit_h": 0.2, "coins": 0, "diamonds": 500, "portrait": "v2/char_panda.png"},
 	{"id": "orangutan", "type": "animal", "name": "Orangutan", "model": "res://models/hero_orangutan.glb",
@@ -47,7 +58,7 @@ static func current() -> Dictionary:
 
 
 static func owned(id: String) -> bool:
-	if TEST_ALL_FREE:
+	if test_all_free():
 		return true
 	var c := info(id)
 	return (c.coins == 0 and c.diamonds == 0) or GameData.owned_chars.has(id)
