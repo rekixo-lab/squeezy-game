@@ -14,8 +14,8 @@ Fields marked ⚠️ need a decision or an action from the owner (Rahul). Everyt
 | App or game | Game |
 | Category | Casual |
 | Free or paid | Free |
-| Contains ads | **Yes** (Google AdMob interstitials + opt-in rewarded ads for in-game coins) |
-| In-app purchases | **No** |
+| Contains ads | **Yes** (Google AdMob interstitials after levels and after buying diamonds with coins + opt-in rewarded ads for in-game coins) |
+| In-app purchases | **No** (diamonds and characters are bought only with in-game coins) |
 
 ### ⚠️ Name risk
 "Squeezy Girl" and similar "Squeezy …" games already exist on Play. A name that looks like another app can be rejected under the **Impersonation / Intellectual Property** policy, and it also makes the game hard to find. Pick a name that is clearly your own, for example **"Juicy Butt Smash"**, **"Fatty Jump & Squish"** or **"Splash Smash Man"**. Search Play first to make sure your choice is not taken. Once you decide, change it in three places: `project.godot` (config/name), `export_presets.cfg` (package/name) and this listing.
@@ -41,6 +41,14 @@ Fields marked ⚠️ need a decision or an action from the owner (Rahul). Everyt
 > • No accounts, no in-app purchases
 >
 > Don't miss the landing, or it's SPLASH into the water! How far can you go?
+
+**Release notes (v1.1.1, versionCode 4):**
+> • Smoother play and fewer crashes on some phones
+> • Character look fixes and a new win celebration
+> • Better fit on all phones and tablets
+
+**Release notes (v1.1.0, versionCode 3):**
+> • New look, new characters, diamond shop and free-coin rewards
 
 **Release notes (v1.0.1, versionCode 2):**
 > • Privacy Policy link added in Settings
@@ -132,6 +140,6 @@ Personal Play developer accounts created after 13 Nov 2023 must run a **closed t
 - Architectures: arm64-v8a + armeabi-v7a
 - Permissions (all from the Google Mobile Ads SDK, all install-time/normal, no runtime prompts): INTERNET, ACCESS_NETWORK_STATE, AD_ID (+ com.google.android.gms.permission.AD_ID), READ_BASIC_PHONE_STATE, WAKE_LOCK, FOREGROUND_SERVICE, and androidx's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Gameplay itself is fully offline.
 - AdMob: App ID `ca-app-pub-9987799703505828~4755476455`, interstitial `level_complete` = `ca-app-pub-9987799703505828/4508064440`, rewarded (Shop free coins) = `ca-app-pub-9987799703505828/9092369769` (ad unit "Rewarded ad", created 30 Nov 2026; `RELEASE_REWARDED` in `scripts/ads_config.gd`, release builds only; debug builds use Google test IDs). ⚠️ AdMob → Blocking controls → **Content** → **Maximum ad content rating: PG** (the code also sets PG).
-- versionCode 2 / versionName 1.0.1. **Every new upload needs a higher versionCode** (in `export_presets.cfg`).
+- versionCode 4 / versionName 1.1.1 (code 3 / 1.1.0 is already on Play). **Every new upload needs a higher versionCode** (in `export_presets.cfg`).
 - Upload file: `bash tools/build_release.sh` writes exactly ONE file to `build/upload/squeezy_game_v<name>_code<code>.aab`; logs, manifest and test .apks go to `build/test/`.
 - In-app privacy policy: Settings → "Privacy Policy" (always visible, opens the URL above in the browser). "Privacy options" (UMP) is shown only where UMP says it is required.
